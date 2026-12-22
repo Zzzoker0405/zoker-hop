@@ -334,7 +334,6 @@ const swipe = e => { const dx = e.clientX - touch.x, dy = e.clientY - touch.y; i
 addEventListener('pointermove', e => { if (touch && !touch.done && e.pointerId === touch.id) { const d = swipe(e); if (d) { touch.done = true; input(d); } } });
 addEventListener('pointerup', e => { if (touch && e.pointerId === touch.id) { if (!touch.done) input('up'); touch = null; } });
 addEventListener('pointercancel', () => { touch = null; });
-document.querySelectorAll('#pad button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); input(b.dataset.dir); }); b.addEventListener('click', e => { if (e.detail === 0) input(b.dataset.dir); }); });
 
 $('btnStart').onclick = start; $('btnNext').onclick = nextFromCard; $('btnPause').onclick = pause; $('btnResume').onclick = resume;
 $('btnQuit').onclick = () => { close($('pause')); toTitle(); };
