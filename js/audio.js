@@ -29,8 +29,6 @@ const Sound = {
   over() { this.seq([440, 392, 330, 262], .17, { type: 'triangle', vol: .2 }); },
   bark() { this.seq([420, 300], .09, { type: 'sawtooth', vol: .12 }); },
   door() { this.tone(170, .12, { to: 90, vol: .14 }); },
-  coo() { this.tone(620, .16, { type: 'triangle', to: 480, vol: .1 }); },
-  splat() { this.tone(300, .12, { type: 'triangle', to: 90, vol: .2 }); },
   tick() { this.tone(1200, .03, { vol: .05 }); },
   music(on) { this.playing = on; if (on && this.ctx) this.next = this.ctx.currentTime + .08; },
   schedule() {

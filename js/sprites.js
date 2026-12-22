@@ -123,8 +123,6 @@ const dogRun = () => sprite(23, 16, r => {
   r(FUR, 3, 5, 13, 6); r(FUR_D, 4, 4, 9, 3); r(FUR, 13, 1, 8, 8); r(FUR_D, 13, 0, 3, 4); r(FUR, 0, 1, 3, 6); r(INK, 18, 3, 1, 2); r(INK, 21, 4, 2, 2); r('#fff', 17, 7, 5, 1); r('#d8392f', 17, 8, 3, 1); r('#d8392f', 12, 5, 2, 5);
   r(FUR, 2, 11, 3, 3); r(FUR, 6, 11, 2, 4); r(FUR, 12, 11, 2, 4); r(FUR, 15, 10, 3, 3);
 });
-const bird = up => sprite(17, 12, r => { r('#8d93ab', 3, 5, 10, 4); r('#6d7390', 0, 6, 4, 2); r('#5b8f8a', 11, 3, 4, 4); r('#f2a72e', 15, 5, 2, 1); r(INK, 13, 4, 1, 1); if (up) r('#b7bccf', 5, 0, 4, 6); else r('#b7bccf', 5, 7, 4, 5); });
-const splat = () => sprite(16, 9, r => { r('#fbf6e9', 3, 1, 9, 6); r('#fbf6e9', 1, 3, 13, 3); r('#fbf6e9', 0, 7, 2, 1); r('#fbf6e9', 13, 0, 2, 2); r('#d6d2bd', 4, 5, 8, 2); r('#7d8a5a', 6, 2, 3, 2); });
 
 const ART = {};
 function buildArt() {
@@ -141,8 +139,8 @@ function buildArt() {
     tree: tree('#5fb35a', '#3a8450', '#b4dc78'), tree2: tree('#f09a3c', '#c4622a', '#ffd27a'), bush: bush(), vending: vending(), mailbox: mailbox(), cone: cone(), cat: cat() });
   const both = c => ({ r: c, l: flip(c) });
   ART.phone = [both(phoneWalker('#d86f8f', '#a5476a', '#6b3f2a', '#4d566e')), both(phoneWalker('#46b2a2', '#1f6f68', '#2b2430', '#5a4a6e'))];
-  ART.dogSleep = both(dogSleep()); ART.dogRun = both(dogRun()); ART.bird = [both(bird(true)), both(bird(false))]; ART.splat = splat();
-  ART.drop = sprite(4, 7, r => { r('#fbf6e9', 1, 0, 2, 7); r('#fbf6e9', 0, 3, 4, 3); }); ART.zzz = pixelText('z', 12, '#fff');
+  ART.dogSleep = both(dogSleep()); ART.dogRun = both(dogRun());
+  ART.zzz = pixelText('z', 12, '#fff');
   const ghost = makeCanvas(ART.cup.width, ART.cup.height), gg = ghost.getContext('2d'); gg.globalAlpha = .28; gg.drawImage(ART.cup, 0, 0); ART.cup0 = ghost;
   ART.sound1 = sprite(16, 14, r => { r(INK, 0, 4, 4, 6); r(INK, 4, 2, 2, 10); r(INK, 6, 0, 2, 14); r(INK, 10, 4, 1, 6); r(INK, 13, 2, 1, 10); }, null);
   ART.sound0 = sprite(16, 14, r => { r(INK, 0, 4, 4, 6); r(INK, 4, 2, 2, 10); r(INK, 6, 0, 2, 14); for (let i = 0; i < 6; i++) { r('#c8342f', 10 + i, 4 + i, 1, 2); r('#c8342f', 15 - i, 4 + i, 1, 2); } }, null);
