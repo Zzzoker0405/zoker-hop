@@ -95,7 +95,6 @@ function land() {
     const x = p.c * T, y = -p.r * T;
     if (it.kind === 'cup') {
       G.cups++; G.score += 50; pop('+50', x, y); Sound.coffee();
-      if (G.cups === 3) { Sound.power(); toast('三杯咖啡！過關時補一顆心', 2000); }
     } else if (it.kind === 'helmet') { G.shield = true; Sound.power(); toast('戴上安全帽，可以擋一次撞擊', 2000); }
   }
   updateHud(true);
@@ -119,7 +118,6 @@ function finishDay() {
   G.state = 'done'; G.wait = .55; G.p.face = 'front'; Sound.music(false); Sound.punch();
   const bonus = Math.ceil(G.time) * 10 + (G.clean ? 100 : 0) + (G.day === 4 ? 500 : 0);
   G.score += bonus; G.bonus = bonus;
-  if (G.cups === 3 && G.lives < MAX_LIFE) { G.lives++; G.healed = true; } else G.healed = false;
   G.punches[G.day] = { time: G.late ? '遲到' : stampTime(G.time), score: G.score - G.dayStart }; G.late = false; saveBest(); updateHud(true);
 }
 function saveBest() { const b = +store.get('best', 0); G.record = G.score > b; if (G.record) store.set('best', G.score); }
@@ -129,7 +127,7 @@ function showCard() {
   $('cardTitle').textContent = dead ? '今天先請假吧' : week ? '全勤！週末愉快' : '打卡成功！';
   const left = Math.ceil(G.time);
   $('cardText').textContent = dead ? (G.record ? `新紀錄 ${G.score} 分！再挑戰一次？` : `走到第 ${G.week} 週${DAYS[G.day]}。最高分 ${store.get('best', 0)}。`)
-    : `剩 ${left} 秒 +${left * 10}${G.clean ? '，零碰撞 +100' : ''}${week ? '，全週完成 +500' : ''}${G.healed ? '，三杯咖啡補一顆心' : ''}`;
+    : `剩 ${left} 秒 +${left * 10}${G.clean ? '，零碰撞 +100' : ''}${week ? '，全週完成 +500' : ''}`;
   $('cardRows').innerHTML = DAYS.map((d, i) => { const q = G.punches[i]; return `<tr><td>${d}</td><td>${q ? `<span class="stamp${!dead && i === G.day ? ' new' : ''}">${q.time}</span>` : dead && i === G.day ? '請假' : ''}</td><td>${q ? q.score : ''}</td></tr>`; }).join('');
   $('cardTotal').textContent = G.score;
   $('btnNext').textContent = dead ? '再玩一次' : week ? `挑戰第 ${G.week + 1} 週` : '下一天';
@@ -307,7 +305,7 @@ function logo() {
   g.drawImage(m, 0, 0);
 }
 function helpList() {
-  const L = [[ART.hero_front_0, '在 09:00 前走到公司門口打卡。被撞會掉一顆心，從最近的人行道再出發。'], [ART.cup, '咖啡 +50 分。集滿三杯，過關時補一顆心。'], [ART.helmet, '安全帽偶爾才會出現，可以擋一次撞擊。']];
+  const L = [[ART.hero_front_0, '在 09:00 前走到公司門口打卡。被撞會掉一顆心，從最近的人行道再出發。'], [ART.cup, '咖啡一杯 +50 分，每關有三杯。'], [ART.helmet, '安全帽偶爾才會出現，可以擋一次撞擊。']];
   $('helpList').replaceChildren(...L.map(([a, t]) => { const li = document.createElement('li'), c = makeCanvas(a.width, a.height), d = document.createElement('span'); c.getContext('2d').drawImage(a, 0, 0); c.style.width = a.width * 1.8 + 'px'; d.textContent = t; li.append(c, d); return li; }));
 }
 function resize() {
