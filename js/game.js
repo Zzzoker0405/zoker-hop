@@ -1,4 +1,5 @@
 const T = 24, SPAN = 960, HOP = .125, MAX_LIFE = 3;
+const HELMET_CHANCE = .3; // 週二到週五，每關出現安全帽的機率
 const $ = id => document.getElementById(id);
 const canvas = $('view'), ctx = canvas.getContext('2d');
 const DAYS = ['週一', '週二', '週三', '週四', '週五'];
@@ -48,7 +49,7 @@ function buildLevel(day, week) {
     if (L.rain && !row.start) for (let i = 0; i < 2; i++) { const c = Math.round(rnd(-4, 4)); if (!row.props[c]) (row.puddle ??= {})[c] = 1; }
   });
   for (let i = 0; i < 3; i++) for (let k = 0; k < 40; k++) { const r = 1 + Math.floor((i + Math.random()) * (top - 1) / 3); if (rows[r].type !== 'rail' && placeItem(rows, r, 'cup')) break; }
-  for (const it of day ? ['alarm', 'helmet'] : ['alarm']) for (let k = 0; k < 40; k++) if (placeItem(rows, 2 + (Math.random() * (top - 3) | 0), it)) break;
+  if (day && Math.random() < HELMET_CHANCE) for (let k = 0; k < 40; k++) if (placeItem(rows, 2 + (Math.random() * (top - 3) | 0), 'helmet')) break;
   return { ...L, rows, top };
 }
 function placeItem(rows, r, kind) {
@@ -95,8 +96,7 @@ function land() {
     if (it.kind === 'cup') {
       G.cups++; G.score += 50; pop('+50', x, y); Sound.coffee();
       if (G.cups === 3) { Sound.power(); toast('三杯咖啡！過關時補一顆心', 2000); }
-    } else if (it.kind === 'alarm') { G.time = Math.min(60, G.time + 6); pop('+6 秒', x, y); Sound.power(); }
-    else if (it.kind === 'helmet') { G.shield = true; Sound.power(); toast('戴上安全帽，可以擋一次撞擊', 2000); }
+    } else if (it.kind === 'helmet') { G.shield = true; Sound.power(); toast('戴上安全帽，可以擋一次撞擊', 2000); }
   }
   updateHud(true);
   if (row.type === 'goal') return finishDay();
@@ -307,7 +307,7 @@ function logo() {
   g.drawImage(m, 0, 0);
 }
 function helpList() {
-  const L = [[ART.hero_front_0, '在 09:00 前走到公司門口打卡。被撞會掉一顆心，從最近的人行道再出發。'], [ART.cup, '咖啡 +50 分。集滿三杯，過關時補一顆心。'], [ART.alarm, '鬧鐘多給你 6 秒。'], [ART.helmet, '安全帽可以擋一次撞擊。']];
+  const L = [[ART.hero_front_0, '在 09:00 前走到公司門口打卡。被撞會掉一顆心，從最近的人行道再出發。'], [ART.cup, '咖啡 +50 分。集滿三杯，過關時補一顆心。'], [ART.helmet, '安全帽偶爾才會出現，可以擋一次撞擊。']];
   $('helpList').replaceChildren(...L.map(([a, t]) => { const li = document.createElement('li'), c = makeCanvas(a.width, a.height), d = document.createElement('span'); c.getContext('2d').drawImage(a, 0, 0); c.style.width = a.width * 1.8 + 'px'; d.textContent = t; li.append(c, d); return li; }));
 }
 function resize() {
