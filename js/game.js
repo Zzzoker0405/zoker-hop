@@ -33,7 +33,7 @@ function buildLevel(day, week) {
       const cars = []; let x = 0;
       while (true) { const kind = pick(L.kinds), w = ART.cars[kind].w, need = w + rnd(...L.gap); if (x + need > SPAN) break; cars.push({ kind, w, x: x + w / 2 }); x += need; }
       const stretch = SPAN / x; cars.forEach(c => c.x *= stretch);
-      add('road', { dir, speed: L.speed * boost * rnd(.8, 1.3), cars, off: rnd(0, SPAN), stop: 0, vel: 1 });
+      add('road', { dir, speed: L.speed * boost * rnd(.8, 1.3), cars, off: rnd(0, SPAN) });
     }
   }
   group++; add('goal');
@@ -46,16 +46,14 @@ function buildLevel(day, week) {
       if (c && Math.random() < (Math.abs(c) > 10 ? .4 : .17)) row.props[c] = pick(rows[r + 1].type === 'safe' || rows[r + 1].type === 'goal' ? ['tree', 'tree', 'bush', 'vending', 'mailbox', day === 3 ? 'tree2' : 'tree'] : ['bush', 'bush', 'cone', 'cat']); // 緊鄰車道只放矮的，才不會擋住來車
     }
     if (L.rain && !row.start) for (let i = 0; i < 2; i++) { const c = Math.round(rnd(-4, 4)); if (!row.props[c]) (row.puddle ??= {})[c] = 1; }
-    if (rows[r + 1]?.type === 'road' && !row.start && rows.slice(r + 1, r + 4).every(q => q.type === 'road')) placeItem(rows, r, 'btn');
   });
-  if (day === 0) placeItem(rows, 3 + 1, 'btn');
   for (let i = 0; i < 3; i++) for (let k = 0; k < 40; k++) { const r = 1 + Math.floor((i + Math.random()) * (top - 1) / 3); if (rows[r].type !== 'rail' && placeItem(rows, r, 'cup')) break; }
   for (const it of day ? ['alarm', 'helmet'] : ['alarm']) for (let k = 0; k < 40; k++) if (placeItem(rows, 2 + (Math.random() * (top - 3) | 0), it)) break;
   return { ...L, rows, top };
 }
 function placeItem(rows, r, kind) {
-  const row = rows[r]; if (!row || (kind === 'btn' && row.type !== 'safe')) return false;
-  const c = (kind === 'btn' ? pick([-2, -1, 1, 2]) : Math.round(rnd(-4, 4)));
+  const row = rows[r]; if (!row) return false;
+  const c = Math.round(rnd(-4, 4));
   if (row.items[c] || row.puddle?.[c]) return false;
   for (const [dr, dc] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]]) if (rows[r + dr]) delete rows[r + dr].props[c + dc];
   row.items[c] = { kind, used: false }; return true;
@@ -64,7 +62,7 @@ function placeItem(rows, r, kind) {
 function newRun() { G = { day: 0, week: 1, score: 0, lives: MAX_LIFE, punches: [], state: 'play' }; startDay(); }
 function startDay() {
   const lv = buildLevel(G.day, G.week);
-  Object.assign(G, { lv, time: lv.time, cups: 0, slow: 0, shield: G.shield || false, best: 0, check: 0, clean: true, dayStart: G.score, state: 'play', fx: [], warned: false,
+  Object.assign(G, { lv, time: lv.time, cups: 0, shield: G.shield || false, best: 0, check: 0, clean: true, dayStart: G.score, state: 'play', fx: [], warned: false,
     p: { c: 0, r: 0, fc: 0, fr: 0, t: 1, face: 'front', dir: 1, inv: 0, hurt: 0, queue: null, slide: false } });
   cam.y = null; cam.x = 0; Sound.tempo = 1; toast(`${DAYS[G.day]}：${lv.name}。${lv.tip}`, 3200); updateHud(true);
 }
@@ -82,7 +80,7 @@ function move(dir, slide) {
   const p = G.p, [dc, dr] = DIRS[dir], c = p.c + dc, r = p.r + dr;
   p.face = dir === 'up' ? 'back' : dir === 'down' ? 'front' : 'side'; if (dc) p.dir = dc;
   const row = G.lv.rows[r];
-  const blocked = !row || Math.abs(c) > view.half || row.props[c] || (row.type === 'road' && row.vel < .05 && carAt(row, c * T, 4));
+  const blocked = !row || Math.abs(c) > view.half || row.props[c];
   if (blocked) { if (!slide) { Sound.bump(); p.nudge = .08; } return false; }
   Object.assign(p, { fc: p.c, fr: p.r, c, r, t: 0, slide: !!slide, lastDir: dir });
   if (!slide) Sound.hop(); return true;
@@ -96,10 +94,9 @@ function land() {
     const x = p.c * T, y = -p.r * T;
     if (it.kind === 'cup') {
       G.cups++; G.score += 50; pop('+50', x, y); Sound.coffee();
-      if (G.cups === 3) { G.slow = 6; Sound.power(); toast('咖啡因爆發！車流變慢 6 秒', 2000); }
+      if (G.cups === 3) { Sound.power(); toast('三杯咖啡！過關時補一顆心', 2000); }
     } else if (it.kind === 'alarm') { G.time = Math.min(60, G.time + 6); pop('+6 秒', x, y); Sound.power(); }
     else if (it.kind === 'helmet') { G.shield = true; Sound.power(); toast('戴上安全帽，可以擋一次撞擊', 2000); }
-    else if (it.kind === 'btn') { for (let r = p.r + 1; G.lv.rows[r]?.type === 'road'; r++) G.lv.rows[r].stop = 4; Sound.coffee(); toast('按了行人鈕，前面的車停 4 秒', 2000); }
   }
   updateHud(true);
   if (row.type === 'goal') return finishDay();
@@ -146,15 +143,12 @@ function nextFromCard() {
 }
 
 function traffic(dt) {
-  const f = G.slow > 0 ? .38 : 1;
   for (const row of G.lv.rows) {
     if (row.type === 'road') {
-      if (row.stop > 0) row.stop -= dt;
-      row.vel += Math.sign((row.stop > 0 ? 0 : 1) - row.vel) * Math.min(dt * 5, Math.abs((row.stop > 0 ? 0 : 1) - row.vel));
-      row.off = (row.off + row.speed * f * row.vel * dt) % SPAN;
+      row.off = (row.off + row.speed * dt) % SPAN;
     } else if (row.type === 'rail') {
-      if (row.x === null) { row.t -= dt * f; if (row.t < 1.5 && Math.floor(row.t * 3) !== row.beep) { row.beep = Math.floor(row.t * 3); if (document.body.dataset.screen === 'play' && Math.abs(G.p.r - G.lv.rows.indexOf(row)) < 5) Sound.bell(); } if (row.t <= 0) row.x = -(SPAN / 2 + 140); }
-      else { row.x += 520 * f * dt; if (row.x > SPAN / 2 + 140) { row.x = null; row.t = row.period; } }
+      if (row.x === null) { row.t -= dt; if (row.t < 1.5 && Math.floor(row.t * 3) !== row.beep) { row.beep = Math.floor(row.t * 3); if (document.body.dataset.screen === 'play' && Math.abs(G.p.r - G.lv.rows.indexOf(row)) < 5) Sound.bell(); } if (row.t <= 0) row.x = -(SPAN / 2 + 140); }
+      else { row.x += 520 * dt; if (row.x > SPAN / 2 + 140) { row.x = null; row.t = row.period; } }
     }
   }
 }
@@ -170,13 +164,12 @@ function update(dt) {
     if (G.wait > 0 && (G.wait -= dt) <= 0) { if (G.state === 'dead') { Sound.music(false); Sound.over(); saveBest(); } showCard(); }
     return;
   }
-  if (G.slow > 0) G.slow -= dt;
   if (p.inv > 0) p.inv -= dt;
   if (p.hurt > 0) { if ((p.hurt -= dt) <= 0) respawn(); }
   else {
     if (p.t < 1 && (p.t += dt / HOP) >= 1) { p.t = 1; land(); if (G.state !== 'play') return; }
     const row = G.lv.rows[p.t < .5 ? p.fr : p.r], x = (p.fc + (p.c - p.fc) * p.t) * T;
-    if (row.type === 'road') { if (row.vel > .05 && carAt(row, x, 4)) hurt(); }
+    if (row.type === 'road') { if (carAt(row, x, 4)) hurt(); }
     else if (row.type === 'rail' && row.x !== null && Math.abs(row.x * row.dir - x) < 136) hurt();
   }
   const before = Math.ceil(G.time); G.time -= dt;
@@ -259,11 +252,10 @@ function draw() {
       for (const c in row.props) { const s = ART[row.props[c]], x = ox + c * T; if (x < -30 || x > view.w + 30) continue; shadow(x, foot, s.width - 4); put(s, x - s.width / 2, foot + 2 - s.height); }
       for (const c in row.items) {
         const it = row.items[c], x = ox + c * T;
-        if (it.kind === 'btn') { shadow(x, foot, 10); const s = it.used ? ART.btn1 : ART.btn0; put(s, x - s.width / 2, foot + 2 - s.height); }
-        else if (!it.used) { const s = ART[it.kind], b = calm ? 0 : Math.round(Math.sin(clockT * 5 + +c) * 1.6); rect('#fff3b080', x - 9, y + 9, 18, 9); shadow(x, foot - 1, 12); put(s, x - s.width / 2, foot - s.height - 1 + b); }
+        if (!it.used) { const s = ART[it.kind], b = calm ? 0 : Math.round(Math.sin(clockT * 5 + +c) * 1.6); rect('#fff3b080', x - 9, y + 9, 18, 9); shadow(x, foot - 1, 12); put(s, x - s.width / 2, foot - s.height - 1 + b); }
       }
       if (row.type === 'rail') drawSignals(ox, y, row);
-      if (row.type === 'road') for (const c of row.cars) { const x = ox + carX(row, c); if (x < -60 || x > view.w + 60) continue; const s = ART.cars[c.kind]; shadow(x, y + T - 4, c.w - 4); put(row.dir > 0 ? s.r : s.l, x - c.w / 2, y + T - 2 - s.h); if (row.vel < .9) rect('#ff4a36', row.dir > 0 ? x - c.w / 2 + 1 : x + c.w / 2 - 3, y + T - 14, 2, 4); }
+      if (row.type === 'road') for (const c of row.cars) { const x = ox + carX(row, c); if (x < -60 || x > view.w + 60) continue; const s = ART.cars[c.kind]; shadow(x, y + T - 4, c.w - 4); put(row.dir > 0 ? s.r : s.l, x - c.w / 2, y + T - 2 - s.h); }
       if (row.type === 'rail' && row.x !== null) { const s = ART.cars.train, x = ox + row.x * row.dir; put(row.dir > 0 ? s.r : s.l, x - s.w / 2, y + T - 2 - s.h); }
     }
     if (r === (e < .5 ? Math.min(p.fr, p.r) : p.r)) drawHero(ox + px, oy - pr * T, e);
@@ -271,7 +263,6 @@ function draw() {
   for (const f of G.fx) { const x = ox + f.x, y = oy + f.y; if (f.text) { rect('#1d2233cc', x - f.img.width / 2 - 2, y - 1, f.img.width + 4, f.img.height); put(f.img, x - f.img.width / 2, y); } else rect(f.col, x, y, 2, 2); }
   if (G.lv.rain) { rect('#2b3f6838', 0, 0, view.w, view.h); if (!calm) for (let i = 0; i < 90; i++) { const x = (hash(i, 21) * view.w + clockT * -50) % view.w, y = (hash(i, 22) * view.h + clockT * (300 + i)) % view.h; rect('#cfe8f599', (x + view.w) % view.w, y, 1, 6); } }
   else if (G.day === 1) rect('#ffb45a1c', 0, 0, view.w, view.h);
-  if (G.slow > 0) { rect('#7a452622', 0, 0, view.w, view.h); rect(INK, view.w / 2 - 41, view.h - 13, 82, 6); rect('#f2a72e', view.w / 2 - 40, view.h - 12, Math.ceil(80 * G.slow / 6), 4); }
 }
 function drawSignals(ox, y, row) {
   const on = row.x !== null || row.t < 1.5, a = on && Math.floor(clockT * 6) % 2;
@@ -316,7 +307,7 @@ function logo() {
   g.drawImage(m, 0, 0);
 }
 function helpList() {
-  const L = [[ART.hero_front_0, '在 09:00 前走到公司門口打卡。被撞會掉一顆心，從最近的人行道再出發。'], [ART.cup, '咖啡 +50 分。集滿三杯，車流變慢 6 秒，過關還會補一顆心。'], [ART.btn0, '踩上行人鈕，前面那段馬路的車會停 4 秒。'], [ART.alarm, '鬧鐘多給你 6 秒。'], [ART.helmet, '安全帽可以擋一次撞擊。']];
+  const L = [[ART.hero_front_0, '在 09:00 前走到公司門口打卡。被撞會掉一顆心，從最近的人行道再出發。'], [ART.cup, '咖啡 +50 分。集滿三杯，過關時補一顆心。'], [ART.alarm, '鬧鐘多給你 6 秒。'], [ART.helmet, '安全帽可以擋一次撞擊。']];
   $('helpList').replaceChildren(...L.map(([a, t]) => { const li = document.createElement('li'), c = makeCanvas(a.width, a.height), d = document.createElement('span'); c.getContext('2d').drawImage(a, 0, 0); c.style.width = a.width * 1.8 + 'px'; d.textContent = t; li.append(c, d); return li; }));
 }
 function resize() {

@@ -100,7 +100,6 @@ const cup = () => sprite(12, 14, r => { r('#fbf6e9', 1, 3, 10, 2); r('#7a4526', 
 const alarm = () => sprite(14, 15, r => { r('#d8392f', 1, 0, 4, 3); r('#d8392f', 9, 0, 4, 3); r('#d8392f', 3, 2, 8, 12); r('#d8392f', 1, 4, 12, 8); r('#fbf6e9', 4, 4, 6, 8); r('#fbf6e9', 3, 5, 8, 6); r(INK, 7, 5, 1, 4); r(INK, 7, 8, 3, 1); r('#8d2620', 2, 13, 2, 2); r('#8d2620', 10, 13, 2, 2); });
 const helmetIcon = () => sprite(16, 11, r => { r('#ffc933', 4, 0, 8, 3); r('#ffc933', 2, 2, 12, 6); r('#fff0a8', 5, 1, 3, 4); r('#d99512', 0, 8, 16, 2); r('#d99512', 9, 1, 1, 7); });
 const heart = full => sprite(13, 11, r => { const c = full ? '#e8463c' : '#c8b98f'; r(c, 1, 0, 4, 2); r(c, 8, 0, 4, 2); r(c, 0, 1, 13, 5); r(c, 1, 6, 11, 1); r(c, 2, 7, 9, 1); r(c, 3, 8, 7, 1); r(c, 5, 9, 3, 1); if (full) r('#ffb3a1', 2, 2, 2, 2); });
-const button = on => sprite(14, 24, r => { r('#596280', 5, 8, 4, 16); r('#7a84a6', 5, 8, 1, 16); r('#ffc933', 1, 0, 12, 11); r('#fff0a8', 1, 0, 12, 1); r(on ? '#4fc96a' : '#d8392f', 4, 3, 6, 5); r(on ? '#c8ffd0' : '#ff9c8a', 5, 3, 2, 2); });
 
 const tree = (a, b, c) => sprite(28, 38, r => {
   r('#7a4a2c', 12, 26, 5, 11); r('#a16a3f', 12, 26, 2, 11);
@@ -124,7 +123,7 @@ function buildArt() {
     bus: bus(), truck: truck(), train: train(),
   };
   ART.cars = {}; for (const k in cars) ART.cars[k] = { r: cars[k], l: flip(cars[k]), w: cars[k].width, h: cars[k].height };
-  Object.assign(ART, { cup: cup(), alarm: alarm(), helmet: helmetIcon(), heart1: heart(true), heart0: heart(false), btn0: button(false), btn1: button(true),
+  Object.assign(ART, { cup: cup(), alarm: alarm(), helmet: helmetIcon(), heart1: heart(true), heart0: heart(false),
     tree: tree('#5fb35a', '#3a8450', '#b4dc78'), tree2: tree('#f09a3c', '#c4622a', '#ffd27a'), bush: bush(), vending: vending(), mailbox: mailbox(), cone: cone(), cat: cat() });
   const ghost = makeCanvas(ART.cup.width, ART.cup.height), gg = ghost.getContext('2d'); gg.globalAlpha = .28; gg.drawImage(ART.cup, 0, 0); ART.cup0 = ghost;
   ART.sound1 = sprite(16, 14, r => { r(INK, 0, 4, 4, 6); r(INK, 4, 2, 2, 10); r(INK, 6, 0, 2, 14); r(INK, 10, 4, 1, 6); r(INK, 13, 2, 1, 10); }, null);
