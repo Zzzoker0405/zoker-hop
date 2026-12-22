@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zoker 趕打卡</title>
+<meta name="description" content="躲車、喝咖啡，趕在九點前打卡的像素小遊戲。">
+<meta name="theme-color" content="#232a3f">
+<meta property="og:title" content="Zoker 趕打卡">
+<meta property="og:description" content="躲車、喝咖啡，趕在九點前打卡的像素小遊戲。">
+<link rel="icon" id="favicon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+<main>
+  <canvas id="view" aria-label="遊戲畫面"></canvas>
+
+  <header id="hud">
+    <div class="plate" id="lives" role="img" aria-label="剩餘 3 顆愛心"></div>
+    <div class="clock" id="clock"><span id="day">週一</span><b id="time">08:59:15</b></div>
+    <div class="plate" id="cups" role="img" aria-label="咖啡 0 / 3"></div>
+    <div class="plate score"><span id="scoreLabel">分數</span><b id="score">0</b></div>
+  </header>
+  <nav id="tools">
+    <button id="btnSound" aria-label="關閉聲音"></button>
+    <button id="btnHelp" aria-label="玩法說明">?</button>
+    <button id="btnPause" aria-label="暫停"></button>
+  </nav>
+
+  <section id="title">
+    <h1><span class="sr">Zoker 趕打卡</span><canvas id="logo" aria-hidden="true"></canvas></h1>
+    <div class="start">
+      <button id="btnStart" class="big">出門上班</button>
+      <p class="hint keys">方向鍵或 WASD 移動，空白鍵前進</p>
+      <p class="hint touch">點畫面前進，滑動換方向</p>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="pad">
+    <button data-dir="left" aria-label="往左">◀</button>
+    <div><button data-dir="up" aria-label="前進">▲</button><button data-dir="down" aria-label="往後">▼</button></div>
+    <button data-dir="right" aria-label="往右">▶</button>
+  </div>
+
+  <dialog id="card">
+    <div class="punchhole" aria-hidden="true"></div>
+    <p class="cardno"><span>出勤卡</span><span id="cardWeek">第 1 週</span></p>
+    <h2 id="cardTitle"></h2>
+    <p id="cardText"></p>
+    <table><thead><tr><th>星期</th><th>打卡時間</th><th>得分</th></tr></thead><tbody id="cardRows"></tbody></table>
+    <p class="total"><span>累計</span><b id="cardTotal">0</b></p>
+    <button id="btnNext" class="big">下一天</button>
+  </dialog>
+
+  <dialog id="help">
+    <h2>玩法說明</h2>
+    <ul id="helpList"></ul>
+    <button id="btnClose" class="big">知道了</button>
+  </dialog>
+
+  <dialog id="pause">
+    <h2>暫停中</h2>
+    <button id="btnResume" class="big">繼續趕路</button>
+    <button id="btnQuit" class="plain">回到標題</button>
+  </dialog>
+</main>
+<noscript>這個遊戲需要開啟 JavaScript。</noscript>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
