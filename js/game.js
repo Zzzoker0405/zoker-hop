@@ -1,4 +1,4 @@
-const T = 24, SPAN = 960, HOP = .125, MAX_LIFE = 3;
+const T = 24, SPAN = 1200, HOP = .125, MAX_LIFE = 3;
 const HELMET_CHANCE = .3; // 週二到週五，每關出現安全帽的機率
 const $ = id => document.getElementById(id);
 const canvas = $('view'), ctx = canvas.getContext('2d');
@@ -19,6 +19,9 @@ let G = null, cam = { x: 0, y: 0 }, clockT = 0, last = 0, overlay = false, shake
 const store = { get(k, d) { try { return localStorage.getItem('zoker-hop:' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('zoker-hop:' + k, v); } catch {} } };
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const hash = (a, b) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+
+// 欄位的水平位置；最外側那一欄貼齊畫面邊緣。
+const colX = c => Math.sign(c) * Math.min(Math.abs(c) * T, view.w / 2 - 10);
 
 function buildLevel(day, week) {
   const L = LEVELS[day], boost = 1 + (week - 1) * .18, rows = [];
@@ -42,9 +45,10 @@ function buildLevel(day, week) {
   // 安全島上的障礙物；中間一欄永遠留空，保證走得過去。
   rows.forEach((row, r) => {
     if (row.type !== 'safe') return;
-    for (let c = -20; c <= 20; c++) {
+    for (let c = -26; c <= 26; c++) {
+      if (Math.abs(c) === view.half) continue;
       if (Math.abs(c) < 2 && row.start) continue;
-      if (c && Math.random() < (Math.abs(c) > 10 ? .4 : .17)) row.props[c] = pick(rows[r + 1].type === 'safe' || rows[r + 1].type === 'goal' ? ['tree', 'tree', 'bush', 'vending', 'mailbox', day === 3 ? 'tree2' : 'tree'] : ['bush', 'bush', 'cone', 'cat']); // 緊鄰車道只放矮的，才不會擋住來車
+      if (c && Math.random() < (Math.abs(c) > view.half ? .4 : .17)) row.props[c] = pick(rows[r + 1].type === 'safe' || rows[r + 1].type === 'goal' ? ['tree', 'tree', 'bush', 'vending', 'mailbox', day === 3 ? 'tree2' : 'tree'] : ['bush', 'bush', 'cone', 'cat']); // 緊鄰車道只放矮的，才不會擋住來車
     }
     if (L.rain && !row.start) for (let i = 0; i < 2; i++) { const c = Math.round(rnd(-4, 4)); if (!row.props[c]) (row.puddle ??= {})[c] = 1; }
   });
@@ -92,21 +96,21 @@ function land() {
   if (row.type === 'safe' && row.group > G.lv.rows[G.check].group) G.check = p.r;
   if (it && !it.used) {
     it.used = true;
-    const x = p.c * T, y = -p.r * T;
+    const x = colX(p.c), y = -p.r * T;
     if (it.kind === 'cup') {
       G.cups++; G.score += 50; pop('+50', x, y); Sound.coffee();
     } else if (it.kind === 'helmet') { G.shield = true; Sound.power(); toast('戴上安全帽，可以擋一次撞擊', 2000); }
   }
   updateHud(true);
   if (row.type === 'goal') return finishDay();
-  if (row.puddle?.[p.c] && !p.slide) { Sound.splash(); splash(p.c * T, -p.r * T + 18, '#bfe6f5'); if (move(p.lastDir, true)) return; }
+  if (row.puddle?.[p.c] && !p.slide) { Sound.splash(); splash(colX(p.c), -p.r * T + 18, '#bfe6f5'); if (move(p.lastDir, true)) return; }
   if (p.queue) { const q = p.queue; p.queue = null; move(q); }
 }
 function pop(text, x, y) { G.fx.push({ img: pixelText(text, 11, '#fff'), x, y: y - 8, vx: 0, vy: -24, t: .8, text: true }); }
 function splash(x, y, col) { for (let i = 0; i < 12; i++) G.fx.push({ col, x, y, vx: rnd(-60, 60), vy: rnd(-80, -10), t: rnd(.25, .5) }); }
 function hurt() {
   const p = G.p; if (p.inv > 0 || G.state !== 'play') return;
-  shake = calm ? 0 : .25; Sound.hit(); splash(p.c * T, -p.r * T + 12, '#ffe08a');
+  shake = calm ? 0 : .25; Sound.hit(); splash(colX(p.c), -p.r * T + 12, '#ffe08a');
   if (G.shield) { G.shield = false; p.inv = 1.4; toast('安全帽擋下來了！', 1500); return; }
   G.clean = false; G.lives--; p.hurt = .7; p.queue = null; p.t = 1; updateHud(true);
   if (G.lives <= 0) { G.state = 'dead'; G.wait = .9; }
@@ -166,7 +170,7 @@ function update(dt) {
   if (p.hurt > 0) { if ((p.hurt -= dt) <= 0) respawn(); }
   else {
     if (p.t < 1 && (p.t += dt / HOP) >= 1) { p.t = 1; land(); if (G.state !== 'play') return; }
-    const row = G.lv.rows[p.t < .5 ? p.fr : p.r], x = (p.fc + (p.c - p.fc) * p.t) * T;
+    const row = G.lv.rows[p.t < .5 ? p.fr : p.r], x = colX(p.fc) + (colX(p.c) - colX(p.fc)) * p.t;
     if (row.type === 'road') { if (carAt(row, x, 4)) hurt(); }
     else if (row.type === 'rail' && row.x !== null && Math.abs(row.x * row.dir - x) < 136) hurt();
   }
@@ -217,7 +221,7 @@ function drawFacade(ox, base) { // base：公司門口那一列的上緣
 
 function draw() {
   if (!G) return;
-  const p = G.p, e = p.t, pr = p.fr + (p.r - p.fr) * e, px = (p.fc + (p.c - p.fc) * e) * T;
+  const p = G.p, e = p.t, pr = p.fr + (p.r - p.fr) * e, px = colX(p.fc) + (colX(p.c) - colX(p.fc)) * e;
   const top = G.lv.top, ty = -pr * T - view.h * (view.h > view.w * 1.3 ? .6 : document.body.dataset.screen === 'title' ? .66 : .74), maxUp = -top * T - 150;
   const want = Math.max(ty, Math.min(maxUp, -T * 2 - view.h * .5));
   cam.y = cam.y === null ? want : cam.y + (want - cam.y) * (calm ? 1 : .14);
@@ -311,7 +315,7 @@ function helpList() {
 function resize() {
   const d = devicePixelRatio || 1, W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
   const s = Math.max(1, Math.floor(Math.min(W / (9 * T), H / (11 * T))));
-  view = { s, w: Math.ceil(W / s), h: Math.ceil(H / s), half: 0 }; view.half = Math.max(4, Math.min(9, Math.floor((view.w / 2 - 10) / T)));
+  view = { s, w: Math.ceil(W / s), h: Math.ceil(H / s), half: 0 }; view.half = Math.max(4, Math.min(24, Math.ceil((view.w / 2 - 14) / T)));
   canvas.width = view.w; canvas.height = view.h; canvas.style.width = view.w * s / d + 'px'; canvas.style.height = view.h * s / d + 'px'; ctx.imageSmoothingEnabled = false;
   if (G) { const p = G.p; if (Math.abs(p.c) > view.half) p.c = p.fc = Math.sign(p.c) * view.half; cam.y = null; }
 }
